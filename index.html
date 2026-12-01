@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APE Física — Rutas Andamiadas de Aprendizaje</title>
+    <style>
+        :root {
+            --primary: #2563eb; --primary-dark: #1d4ed8; --success: #16a34a; --danger: #dc2626;
+            --warning: #ca8a04; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --text-light: #64748b;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; line-height: 1.6; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        .header { background: var(--primary); color: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { margin: 0; font-size: 1.3rem; }
+        .btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 1rem; transition: 0.2s; font-weight: 600; }
+        .btn:hover { background: var(--primary-dark); }
+        .btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-outline:hover { background: #eff6ff; }
+        .btn-danger { background: var(--danger); }
+        .card { background: var(--card); padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .hidden { display: none !important; }
+        .mission-item { border-left: 4px solid var(--text-light); padding: 15px; margin-bottom: 10px; background: #f1f5f9; border-radius: 0 8px 8px 0; cursor: pointer; transition: 0.2s; }
+        .mission-item:hover { transform: translateX(5px); background: #e2e8f0; }
+        .mission-item.passed { border-left-color: var(--success); background: #f0fdf4; }
+        .mission-item.failed { border-left-color: var(--danger); background: #fef2f2; }
+        .badge { padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; color: white; }
+        .badge-xp { background: var(--warning); }
+        .badge-attempts { background: var(--text-light); }
+        .phase { background: #e0e7ff; padding: 20px; border-radius: 8px; margin: 15px 0; border: 1px solid #c7d2fe; }
+        .phase-title { font-weight: bold; color: var(--primary-dark); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .option-btn { width: 100%; text-align: left; padding: 12px; margin: 8px 0; background: white; border: 2px solid #cbd5e1; border-radius: 8px; cursor: pointer; transition: 0.2s; font-size: 1rem; }
+        .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #eff6ff; }
+        .option-btn.correct { background: #dcfce7; border-color: var(--success); color: #166534; }
+        .option-btn.incorrect { background: #fee2e2; border-color: var(--danger); color: #991b1b; }
+        .feedback { padding: 15px; border-radius: 8px; margin-top: 15px; font-weight: bold; text-align: center; }
+        .feedback.pass { background: #dcfce7; color: #166534; border: 1px solid var(--success); }
+        .feedback.fail { background: #fee2e2; color: #991b1b; border: 1px solid var(--danger); }
+        .teacher-panel { border: 2px dashed var(--warning); background: #fffbeb; }
+        .code-display { font-family: monospace; font-size: 1.1rem; background: #1e293b; color: #4ade80; padding: 4px 8px; border-radius: 4px; letter-spacing: 1px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f1f5f9; font-weight: 600; }
+        input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; margin: 10px 0; box-sizing: border-box; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>🔬 Módulo APE · Física Experimental</h1>
+            <small id="user-display">Sistema de Rutas Andamiadas</small>
+        </div>
+        <button class="btn btn-outline" style="color:white; border-color:white;" onclick="logout()">🚪 Salir</button>
+    </div>
+
+    <!-- VIEW: LOGIN -->
+    <div id="view-login">
+        <div class="card" style="text-align: center; padding: 40px 20px;">
+            <h2>🔒 Acceso a Ruta APE</h2>
+            <p>Ingresá tu <strong>Apellido</strong> para cargar tu progreso personalizado.</p>
+            <input type="text" id="apellido-input" placeholder="Ej: Perez" style="max-width: 300px; text-align: center; text-transform: capitalize;">
+            <br>
+            <button class="btn" onclick="login()">Ingresar a mi Ruta</button>
+            <br><br>
+            <button class="btn btn-outline" onclick="showView('teacher-login')">🔑 Acceso Docente</button>
+        </div>
+    </div>
+
+    <!-- VIEW: DASHBOARD -->
+    <div id="view-dashboard" class="hidden">
+        <div class="card">
+            <h2>🗺️ Mapa de Misiones: <span id="dash-apellido" style="color: var(--primary);"></span></h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <span>Puntos APE: <strong id="total-xp">0</strong> XP</span>
+                <span>Misiones Aprobadas: <strong id="completed-count">0</strong> / 7</span>
+            </div>
+            <div style="background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden;">
+                <div id="main-progress" style="background: var(--success); height: 100%; width: 0%; transition: width 0.5s ease;"></div>
+            </div>
+        </div>
+        <div id="missions-list"></div>
+    </div>
+
+    <!-- VIEW: MISIÓN DETALLE -->
+    <div id="view-mission" class="hidden">
+        <button class="btn btn-outline" onclick="showView('dashboard')" style="margin-bottom:15px;">← Volver al Mapa</button>
+        <div class="card">
+            <h2 id="m-title"></h2>
+            
+            <!-- FASE 1: LECTURA -->
+            <div id="phase-reading" class="phase">
+                <div class="phase-title">Fase 1: Lectura Clave <span class="badge badge-xp">+10 XP</span></div>
+                <p id="reading-text"></p>
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: bold;">
+                    <input type="checkbox" id="read-checkbox" style="width: 20px; height: 20px; margin: 0;">
+                    He leído y comprendido el concepto clave.
+                </label>
+                <button class="btn" id="btn-start-quiz" disabled onclick="startQuiz()" style="margin-top: 15px; width: 100%;">Comenzar Evaluación</button>
+            </div>
+
+            <!-- FASE 2: CUESTIONARIO (5 preguntas) -->
+            <div id="phase-quiz" class="hidden">
+                <div class="phase-title">Fase 2: Evaluación Cognitiva <span class="badge badge-attempts" id="attempt-badge">Intento #1</span></div>
+                <p style="font-size: 0.9rem; color: var(--text-light);">Pregunta <span id="q-current">1</span> de 5. <strong>No se puede volver atrás.</strong></p>
+                <h3 id="q-text" style="margin: 15px 0;"></h3>
+                <div id="q-options"></div>
+                <div id="q-feedback" class="hidden feedback"></div>
+                <button id="btn-next-q" class="btn hidden" onclick="nextQuestion()" style="width: 100%; margin-top: 15px;">Siguiente Pregunta →</button>
+            </div>
+
+            <!-- FASE 2: RESULTADO -->
+            <div id="phase-quiz-result" class="hidden">
+                <div id="quiz-result-msg" class="feedback"></div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button id="btn-retry-mission" class="btn btn-danger hidden" onclick="retryMission()">🔄 Reintentar Misión (Se registrará un nuevo intento)</button>
+                    <button id="btn-to-lab" class="btn btn-success hidden" onclick="showPhaseLab()">✅ Ir al Desafío Práctico</button>
+                </div>
+            </div>
+
+            <!-- FASE 3: LABORATORIO -->
+            <div id="phase-lab" class="hidden phase" style="background: #f0fdf4; border-color: var(--success);">
+                <div class="phase-title" style="color: var(--success);">Fase 3: Desafío Práctico de Laboratorio <span class="badge badge-xp">+40 XP</span></div>
+                <p id="lab-task"></p>
+                <p><strong>Instrucción:</strong> Realizá el montaje o registro. Pedile al docente el <em>Código de Validación</em> e ingresalo aquí:</p>
+                <input type="text" id="lab-code-input" placeholder="Ej: LAB-101" style="text-transform: uppercase; font-family: monospace; font-size: 1.2rem; text-align: center; letter-spacing: 2px;">
+                <button class="btn btn-success" onclick="checkLabCode()" style="width: 100%;">🔓 Validar con Docente</button>
+                <p id="lab-feedback" style="margin-top: 10px; font-weight: bold; text-align: center;"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW: TEACHER LOGIN -->
+    <div id="view-teacher-login" class="hidden">
+        <button class="btn btn-outline" onclick="showView('login')" style="margin-bottom:15px;">← Volver</button>
+        <div class="card teacher-panel" style="text-align: center; padding: 40px 20px;">
+            <h2>🔑 Panel Docente</h2>
+            <p>Control de intentos, puntajes y validación de prácticas.</p>
+            <input type="password" id="teacher-pass" placeholder="Clave docente (1234)" style="max-width: 300px; text-align: center;">
+            <br>
+            <button class="btn" onclick="teacherAuth()">Entrar</button>
+        </div>
+    </div>
+
+    <!-- VIEW: TEACHER DASHBOARD -->
+    <div id="view-teacher-dash" class="hidden">
+        <button class="btn btn-outline" onclick="showView('login')" style="margin-bottom:15px;">← Cerrar Sesión Docente</button>
+        <div class="card teacher-panel">
+            <h2>📊 Registro de Progreso por Alumno</h2>
+            <div style="overflow-x: auto;">
+                <table id="teacher-table">
+                    <thead>
+                        <tr>
+                            <th>Apellido</th>
+                            <th>Misión</th>
+                            <th>Intentos</th>
+                            <th>Último Puntaje</th>
+                            <th>Estado</th>
+                            <th>Código Lab</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacher-tbody"></tbody>
+                </table>
+            </div>
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #fcd34d;">
+                <h3>⚠️ Zona de Gestión</h3>
+                <p>El alumno no puede reiniciar su progreso. Solo el docente puede hacerlo.</p>
+                <input type="text" id="reset-apellido" placeholder="Apellido del alumno a reiniciar" style="max-width: 300px;">
+                <button class="btn btn-danger" onclick="resetStudent()">Borrar Progreso de este Alumno</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- BASE DE DATOS DE MISIONES (5 preguntas por misión para criterio 60% = 3/5) ---
+    const missionsDB = [
+        {
+            id: 1, title: "Misión 1: Mapeo y Equipotenciales",
+            reading: "El campo eléctrico (E) apunta siempre desde los potenciales más altos hacia los más bajos. Donde las líneas equipotenciales están más juntas, el campo es más intenso. La diferencia de potencial (ΔV) es la energía por unidad de carga.",
+            questions: [
+                { q: "¿Hacia dónde apunta el campo eléctrico?", options: ["De menor a mayor potencial", "De mayor a menor potencial", "En dirección aleatoria"], ans: 1 },
+                { q: "Si las líneas equipotenciales están muy juntas, el campo es:", options: ["Débil", "Nulo", "Intenso"], ans: 2 },
+                { q: "La diferencia de potencial entre un punto a 10V y otro a 4V es:", options: ["6V", "14V", "-4V"], ans: 0 },
+                { q: "El campo eléctrico es una magnitud:", options: ["Escalar", "Vectorial", "Adimensional"], ans: 1 },
+                { q: "En un conductor en equilibrio electrostático, el campo eléctrico interno es:", options: ["Máximo", "Cero", "Constante"], ans: 1 }
+            ],
+            labTask: "Registrá 6 puntos sobre la hoja de mapeo, trazá dos líneas equipotenciales y mostrale al docente la dirección del campo.",
+            code: "LAB-101"
+        },
+        {
+            id: 2, title: "Misión 2: Ley de Gauss (Campo Eléctrico)",
+            reading: "El flujo eléctrico mide cuántas líneas de campo atraviesan una superficie. La Ley de Gauss establece que el flujo neto a través de una superficie cerrada es proporcional a la carga neta encerrada en su interior.",
+            questions: [
+                { q: "Una superficie gaussiana encierra cargas +q y -q. El flujo neto es:", options: ["Positivo", "Cero", "Negativo"], ans: 1 },
+                { q: "La Ley de Gauss relaciona el flujo eléctrico con:", options: ["La carga neta encerrada", "El volumen de la superficie", "La temperatura del entorno"], ans: 0 },
+                { q: "Si no hay carga dentro de una superficie cerrada, el flujo neto es:", options: ["Cero", "Infinito", "Depende del material"], ans: 0 },
+                { q: "Una superficie de Gauss es una construcción:", options: ["Física y tangible", "Imaginaria y cerrada", "Exclusiva de imanes"], ans: 1 },
+                { q: "Para una carga puntual, la simetría de la superficie de Gauss más conveniente es:", options: ["Cúbica", "Esférica", "Plana"], ans: 1 }
+            ],
+            labTask: "Dibujá 3 superficies gaussianas en tu carpeta y explicá oralmente el flujo en cada una al docente.",
+            code: "LAB-102"
+        },
+        {
+            id: 3, title: "Misión 3: Tester Digital y Circuitos",
+            reading: "El voltímetro se conecta en PARALELO para medir diferencia de potencial. El amperímetro se conecta en SERIE para medir corriente. La Ley de Ohm establece V = I · R.",
+            questions: [
+                { q: "Para medir el voltaje en una resistencia, el tester se conecta en:", options: ["Serie", "Paralelo", "Cualquiera"], ans: 1 },
+                { q: "Para medir la corriente, el tester debe conectarse en:", options: ["Serie", "Paralelo", "En corto"], ans: 0 },
+                { q: "Según la Ley de Ohm, si el voltaje se mantiene y la resistencia aumenta, la corriente:", options: ["Aumenta", "Disminuye", "No cambia"], ans: 1 },
+                { q: "En un circuito en serie, la corriente es:", options: ["La misma en todos los puntos", "Mayor en la primera resistencia", "Cero"], ans: 0 },
+                { q: "En un circuito en paralelo, el voltaje en cada rama es:", options: ["Diferente", "El mismo", "Proporcional a la resistencia"], ans: 1 }
+            ],
+            labTask: "Armá el circuito indicado, medí la tensión en cada resistor con el tester digital y completá la tabla.",
+            code: "LAB-103"
+        },
+        {
+            id: 4, title: "Misión 4: Fuerzas Magnéticas",
+            reading: "Una carga en movimiento o un conductor con corriente en un campo magnético (B) experimenta una fuerza perpendicular a ambos. Si la velocidad es paralela al campo, la fuerza es cero.",
+            questions: [
+                { q: "La fuerza magnética sobre una carga en reposo es:", options: ["Máxima", "Cero", "Depende del campo"], ans: 1 },
+                { q: "La dirección de la fuerza magnética es siempre perpendicular a:", options: ["Solo a la velocidad", "Solo al campo B", "A la velocidad y al campo B"], ans: 2 },
+                { q: "Si un electrón se mueve paralelo a las líneas de campo B, la fuerza es:", options: ["Máxima", "Cero", "Hacia el norte"], ans: 1 },
+                { q: "La fórmula de la fuerza sobre un conductor recto es F = I·L·B·sen(θ). Si θ = 90°, sen(90°) es:", options: ["0", "1", "0.5"], ans: 1 },
+                { q: "La regla de la mano derecha se utiliza para determinar:", options: ["El valor numérico de la carga", "El sentido de la fuerza magnética", "La resistencia del cable"], ans: 1 }
+            ],
+            labTask: "Observá el montaje del imán y el conductor. Anotá si la desviación observada coincide con la regla de la mano derecha.",
+            code: "LAB-104"
+        },
+        {
+            id: 5, title: "Misión 5: Ley de Gauss para el Magnetismo",
+            reading: "A diferencia de las cargas eléctricas, no existen monopolos magnéticos. Las líneas de campo magnético siempre forman bucles cerrados, por lo que el flujo magnético neto a través de cualquier superficie cerrada es siempre cero.",
+            questions: [
+                { q: "El flujo magnético neto a través de cualquier superficie cerrada es:", options: ["Siempre cero", "Positivo si hay un polo norte", "Negativo si hay un polo sur"], ans: 0 },
+                { q: "Esto implica que en la naturaleza no existen:", options: ["Cargas eléctricas", "Monopolos magnéticos", "Campos eléctricos"], ans: 1 },
+                { q: "Las líneas de campo magnético son:", options: ["Abiertas", "Cerradas", "Rectas infinitas"], ans: 1 },
+                { q: "Si cortamos un imán de barra a la mitad, obtenemos:", options: ["Un polo norte y un polo sur separados", "Dos imanes más pequeños, cada uno con N y S", "Material sin magnetismo"], ans: 1 },
+                { q: "El campo magnético es generado fundamentalmente por:", options: ["Cargas eléctricas en reposo", "Cargas eléctricas en movimiento", "La masa de los objetos"], ans: 1 }
+            ],
+            labTask: "Dibujá un imán de barra y una superficie gaussiana. Explicá por qué las líneas que entran compensan a las que salen.",
+            code: "LAB-105"
+        },
+        {
+            id: 6, title: "Misión 6: Ley de Ampère (Nivel Simple)",
+            reading: "Una corriente eléctrica genera un campo magnético a su alrededor. Para un cable recto largo, el campo es circular y su intensidad disminuye a medida que nos alejamos del conductor.",
+            questions: [
+                { q: "El campo magnético alrededor de un cable recto tiene forma:", options: ["Radial", "Circular y concéntrica", "Cuadrada"], ans: 1 },
+                { q: "Si duplicamos la distancia a un cable recto, el campo magnético:", options: ["Se duplica", "Se reduce a la mitad", "No cambia"], ans: 1 },
+                { q: "La Ley de Ampère relaciona el campo magnético con:", options: ["La temperatura del cable", "La corriente encerrada", "El voltaje de la fuente"], ans: 1 },
+                { q: "Si duplicamos la corriente que pasa por el cable, el campo magnético:", options: ["Se duplica", "Se reduce a la mitad", "Se cuadruplica"], ans: 0 },
+                { q: "Dentro de un solenoide (bobina) ideal, el campo magnético es:", options: ["Cero", "Uniforme y paralelo al eje", "Circular"], ans: 1 }
+            ],
+            labTask: "Usá la brújula o sensor para detectar el campo a 2 cm y a 4 cm del conductor. Anotá la diferencia de desviación.",
+            code: "LAB-106"
+        },
+        {
+            id: 7, title: "Misión 7: Termodinámica Simple",
+            reading: "Primera Ley: ΔU = Q - W (Criterio: Q entra al sistema es +, W hecho POR el sistema es +). En un proceso adiabático, no hay intercambio de calor (Q = 0).",
+            questions: [
+                { q: "Según la Primera Ley, la variación de energía interna (ΔU) depende de:", options: ["Solo del calor", "Solo del trabajo", "Del calor y el trabajo"], ans: 2 },
+                { q: "Si un gas se expande, el trabajo (W) realizado POR el gas es:", options: ["Positivo", "Negativo", "Cero"], ans: 0 },
+                { q: "Un proceso adiabático se caracteriza porque:", options: ["Q = 0", "W = 0", "ΔU = 0"], ans: 0 },
+                { q: "En una expansión adiabática (Q=0, W>0), la energía interna del gas:", options: ["Aumenta", "Disminuye", "Se mantiene igual"], ans: 1 },
+                { q: "El calor fluye espontáneamente de un cuerpo:", options: ["De menor a mayor temperatura", "De mayor a menor temperatura", "De menor a mayor masa"], ans: 1 }
+            ],
+            labTask: "Registrá la temperatura inicial y final de la mezcla en el calorímetro. Redactá una conclusión de 2 líneas.",
+            code: "LAB-107"
+        }
+    ];
+
+    // --- ESTADO GLOBAL ---
+    let currentUser = null;
+    let state = {};
+    let currentMissionId = null;
+    let currentQuizState = { qIndex: 0, correctCount: 0, answers: [] };
+
+    // --- GESTIÓN DE DATOS ---
+    function getStateKey(apellido) { return `ape_state_${apellido.toLowerCase().trim()}`; }
+    
+    function loadState(apellido) {
+        const key = getStateKey(apellido);
+        const saved = localStorage.getItem(key);
+        if (saved) {
+            state = JSON.parse(saved);
+        } else {
+            state = {
+                apellido: apellido,
+                xp: 0,
+                missions: {}
+            };
+        }
+    }
+
+    function saveState() {
+        if (currentUser) {
+            localStorage.setItem(getStateKey(currentUser), JSON.stringify(state));
+        }
+    }
+
+    // --- NAVEGACIÓN ---
+    function showView(viewId) {
+        document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`view-${viewId}`).classList.remove('hidden');
+    }
+
+    function login() {
+        const apellido = document.getElementById('apellido-input').value.trim();
+        if (!apellido) { alert('Por favor, ingresá tu apellido.'); return; }
+        currentUser = apellido;
+        loadState(currentUser);
+        document.getElementById('user-display').textContent = `Alumno/a: ${currentUser}`;
+        document.getElementById('dash-apellido').textContent = currentUser;
+        updateDashboard();
+        showView('dashboard');
+    }
+
+    function logout() {
+        currentUser = null;
+        state = {};
+        document.getElementById('apellido-input').value = '';
+        showView('login');
+    }
+
+    // --- DASHBOARD ---
+    function updateDashboard() {
+        let totalXP = 0;
+        let completed = 0;
+        const list = document.getElementById('missions-list');
+        list.innerHTML = '';
+
+        missionsDB.forEach(m => {
+            const ms = state.missions[m.id] || { attempts: 0, bestScore: 0, passed: false, labValidated: false };
+            if (ms.labValidated) {
+                totalXP += 50;
+                completed++;
+            } else if (ms.passed) {
+                totalXP += 10;
+            }
+
+            const div = document.createElement('div');
+            let statusClass = '';
+            let statusText = '🔒 Bloqueada';
+            
+            if (ms.labValidated) {
+                statusClass = 'passed';
+                statusText = '✅ Aprobada y Validada';
+            } else if (ms.passed) {
+                statusClass = 'passed';
+                statusText = '⏳ Pendiente Validación Lab';
+            } else if (ms.attempts > 0 && !ms.passed) {
+                statusClass = 'failed';
+                statusText = `⚠️ Requiere revisión (${ms.attempts} intento(s))`;
+            } else {
+                statusClass = '';
+                statusText = '🔵 Disponible';
+            }
+
+            div.className = `mission-item ${statusClass}`;
+            div.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong>${m.title}</strong>
+                    <span class="badge" style="background: ${ms.labValidated ? 'var(--success)' : (ms.attempts>0 && !ms.passed ? 'var(--danger)' : 'var(--text-light)')}">${statusText}</span>
+                </div>
+                <small>Intentos: ${ms.attempts} | Mejor puntaje: ${ms.bestScore}%</small>
+            `;
+            div.onclick = () => openMission(m.id);
+            list.appendChild(div);
+        });
+
+        document.getElementById('total-xp').textContent = totalXP;
+        document.getElementById('completed-count').textContent = completed;
+        document.getElementById('main-progress').style.width = (completed / 7 * 100) + '%';
+    }
+
+    // --- LÓGICA DE MISIÓN ---
+    function openMission(id) {
+        currentMissionId = id;
+        const m = missionsDB.find(x => x.id === id);
+        const ms = state.missions[id] || { attempts: 0, bestScore: 0, passed: false, labValidated: false };
+
+        document.getElementById('m-title').textContent = m.title;
+        document.getElementById('reading-text').textContent = m.reading;
+        document.getElementById('read-checkbox').checked = false;
+        document.getElementById('btn-start-quiz').disabled = true;
+        
+        document.getElementById('phase-reading').classList.remove('hidden');
+        document.getElementById('phase-quiz').classList.add('hidden');
+        document.getElementById('phase-quiz-result').classList.add('hidden');
+        document.getElementById('phase-lab').classList.add('hidden');
+
+        if (ms.labValidated) {
+            document.getElementById('phase-reading').innerHTML = `<div class="phase-title" style="color:var(--success)">✅ Misión Completada y Validada</div><p>¡Excelente trabajo! Has superado todas las fases.</p>`;
+            document.getElementById('phase-lab').classList.remove('hidden');
+            document.getElementById('lab-task').textContent = m.labTask;
+            document.getElementById('lab-code-input').value = "VALIDADO";
+            document.getElementById('lab-code-input').disabled = true;
+            document.querySelector('#phase-lab button').classList.add('hidden');
+            document.getElementById('lab-feedback').textContent = "Código validado correctamente.";
+            document.getElementById('lab-feedback').className = "feedback pass";
+        } else if (ms.passed) {
+            document.getElementById('phase-reading').classList.add('hidden');
+            document.getElementById('phase-lab').classList.remove('hidden');
+            document.getElementById('lab-task').textContent = m.labTask;
+            document.getElementById('lab-code-input').value = "";
+            document.getElementById('lab-code-input').disabled = false;
+            document.querySelector('#phase-lab button').classList.remove('hidden');
+            document.getElementById('lab-feedback').textContent = "";
+        }
+
+        document.getElementById('read-checkbox').onchange = (e) => {
+            document.getElementById('btn-start-quiz').disabled = !e.target.checked;
+        };
+
+        showView('mission');
+    }
+
+    function startQuiz() {
+        if (!state.missions[currentMissionId]) {
+            state.missions[currentMissionId] = { attempts: 0, bestScore: 0, passed: false, labValidated: false };
+        }
+        state.missions[currentMissionId].attempts++;
+        saveState();
+
+        currentQuizState = { qIndex: 0, correctCount: 0, answers: [] };
+        document.getElementById('attempt-badge').textContent = `Intento #${state.missions[currentMissionId].attempts}`;
+        
+        document.getElementById('phase-reading').classList.add('hidden');
+        document.getElementById('phase-quiz').classList.remove('hidden');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const m = missionsDB.find(x => x.id === currentMissionId);
+        const q = m.questions[currentQuizState.qIndex];
+        
+        document.getElementById('q-current').textContent = currentQuizState.qIndex + 1;
+        document.getElementById('q-text').textContent = q.q;
+        document.getElementById('q-feedback').classList.add('hidden');
+        document.getElementById('btn-next-q').classList.add('hidden');
+
+        const optsDiv = document.getElementById('q-options');
+        optsDiv.innerHTML = '';
+        
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = () => handleAnswer(idx, btn);
+            optsDiv.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(selectedIdx, btnElement) {
+        const m = missionsDB.find(x => x.id === currentMissionId);
+        const q = m.questions[currentQuizState.qIndex];
+        const isCorrect = (selectedIdx === q.ans);
+        
+        if (isCorrect) currentQuizState.correctCount++;
+        currentQuizState.answers.push(isCorrect);
+
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach((b, idx) => {
+            b.disabled = true;
+            if (idx === q.ans) b.classList.add('correct');
+            else if (idx === selectedIdx && !isCorrect) b.classList.add('incorrect');
+        });
+
+        const fb = document.getElementById('q-feedback');
+        fb.classList.remove('hidden', 'pass', 'fail');
+        fb.classList.add(isCorrect ? 'pass' : 'fail');
+        fb.textContent = isCorrect ? '✅ Correcto' : '❌ Incorrecto. La respuesta correcta está marcada en verde.';
+
+        const nextBtn = document.getElementById('btn-next-q');
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = (currentQuizState.qIndex === 4) ? 'Finalizar y Ver Resultado' : 'Siguiente Pregunta →';
+    }
+
+    function nextQuestion() {
+        if (currentQuizState.qIndex < 4) {
+            currentQuizState.qIndex++;
+            renderQuestion();
+        } else {
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz() {
+        const scorePct = Math.round((currentQuizState.correctCount / 5) * 100);
+        const ms = state.missions[currentMissionId];
+        if (scorePct > ms.bestScore) ms.bestScore = scorePct;
+        
+        const passed = scorePct >= 60;
+        if (passed) ms.passed = true;
+        saveState();
+
+        document.getElementById('phase-quiz').classList.add('hidden');
+        document.getElementById('phase-quiz-result').classList.remove('hidden');
+
+        const msgDiv = document.getElementById('quiz-result-msg');
+        msgDiv.classList.remove('pass', 'fail');
+        
+        if (passed) {
+            msgDiv.classList.add('pass');
+            msgDiv.innerHTML = `🎉 ¡Aprobado! Obtuviste ${scorePct}% de aciertos (${currentQuizState.correctCount}/5).<br>Has desbloqueado el Desafío Práctico.`;
+            document.getElementById('btn-retry-mission').classList.add('hidden');
+            document.getElementById('btn-to-lab').classList.remove('hidden');
+        } else {
+            msgDiv.classList.add('fail');
+            msgDiv.innerHTML = `⚠️ No alcanzaste el 60% mínimo. Obtuviste ${scorePct}% (${currentQuizState.correctCount}/5).<br>Se ha registrado este intento. Debés repasar la lectura y volver a intentar.`;
+            document.getElementById('btn-retry-mission').classList.remove('hidden');
+            document.getElementById('btn-to-lab').classList.add('hidden');
+        }
+    }
+
+    function retryMission() {
+        startQuiz();
+    }
+
+    function showPhaseLab() {
+        openMission(currentMissionId);
+    }
+
+    function checkLabCode() {
+        const input = document.getElementById('lab-code-input').value.trim().toUpperCase();
+        const m = missionsDB.find(x => x.id === currentMissionId);
+        const fb = document.getElementById('lab-feedback');
+        
+        if (input === m.code) {
+            state.missions[currentMissionId].labValidated = true;
+            state.missions[currentMissionId].passed = true;
+            saveState();
+            fb.className = "feedback pass";
+            fb.textContent = "✅ ¡Código correcto! Misión completada y registrada.";
+            setTimeout(() => showView('dashboard'), 1500);
+        } else {
+            fb.className = "feedback fail";
+            fb.textContent = "❌ Código incorrecto. Verificá con el docente.";
+        }
+    }
+
+    // --- PANEL DOCENTE ---
+    function teacherAuth() {
+        if (document.getElementById('teacher-pass').value === '1234') {
+            renderTeacherTable();
+            showView('teacher-dash');
+        } else {
+            alert('Clave incorrecta');
+        }
+    }
+
+    function renderTeacherTable() {
+        const tbody = document.getElementById('teacher-tbody');
+        tbody.innerHTML = '';
+        
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith('ape_state_')) {
+                const apellido = key.replace('ape_state_', '');
+                const data = JSON.parse(localStorage.getItem(key));
+                
+                missionsDB.forEach(m => {
+                    const ms = data.missions[m.id] || { attempts: 0, bestScore: 0, passed: false, labValidated: false };
+                    if (ms.attempts > 0 || ms.labValidated) {
+                        const tr = document.createElement('tr');
+                        let estado = ms.labValidated ? '✅ Validada' : (ms.passed ? '⏳ Pendiente Lab' : '❌ No aprobado');
+                        tr.innerHTML = `
+                            <td><strong>${apellido.toUpperCase()}</strong></td>
+                            <td>${m.title.split(':')[0]}</td>
+                            <td>${ms.attempts}</td>
+                            <td>${ms.bestScore}%</td>
+                            <td>${estado}</td>
+                            <td><span class="code-display">${m.code}</span></td>
+                        `;
+                        tbody.appendChild(tr);
+                    }
+                });
+            }
+        }
+        if (tbody.innerHTML === '') {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No hay registros de alumnos aún.</td></tr>';
+        }
+    }
+
+    function resetStudent() {
+        const apellido = document.getElementById('reset-apellido').value.trim().toLowerCase();
+        if (!apellido) { alert('Ingresá un apellido.'); return; }
+        const key = `ape_state_${apellido}`;
+        if (localStorage.getItem(key)) {
+            if (confirm(`¿Estás seguro de BORRAR TODO el progreso de ${apellido}? Esta acción no se puede deshacer.`)) {
+                localStorage.removeItem(key);
+                renderTeacherTable();
+                alert('Progreso eliminado.');
+            }
+        } else {
+            alert('No se encontró registro para ese apellido.');
+        }
+    }
+</script>
+</body>
+</html>
